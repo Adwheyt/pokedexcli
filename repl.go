@@ -62,7 +62,7 @@ type config struct {
 	Next     string
 	Previous string
 	cache    pokecache.Cache
-	podedex  map[string]pokeDetails
+	pokedex  map[string]pokeDetails
 }
 
 // struct to store location list json
@@ -447,6 +447,8 @@ func getCommands() map[string]cliCommand {
 	commands["mapb"] = cliCommand{"map", "Displays previous 20 location areas (use it again to view next 20 location areas)", commandMapb}
 	commands["explore"] = cliCommand{"explore <location area name>", "Displays pokemon(s) available at the specified location area", commandExplore}
 	commands["catch"] = cliCommand{"catch <pokemon name>", "(Tries to) Catch the pokemon you specified", commandCatch}
+	commands["inspect"] = cliCommand{"inspect <pokemon name>", "Inspects a pokemon you caught", commandInspect}
+	commands["pokedex"] = cliCommand{"pokedex", "Displays all pokemen caught by you", commandPokedex}
 
 	return commands
 }
@@ -663,8 +665,9 @@ func commandCatch(c *config, pokeName string) error {
 		if rand.Intn(response.BaseExperience) > 30 {
 			fmt.Printf("%s escaped!\n", pokeName)
 		} else {
-			c.podedex[pokeName] = response
+			c.pokedex[pokeName] = response
 			fmt.Printf("%s was caught!\n", pokeName)
+			fmt.Printf("You may now inspect it with the inspect command.\n")
 		}
 
 	} else {
@@ -695,9 +698,39 @@ func commandCatch(c *config, pokeName string) error {
 		if rand.Intn(response.BaseExperience) > 30 {
 			fmt.Printf("%s escaped!\n", pokeName)
 		} else {
-			c.podedex[pokeName] = response
+			c.pokedex[pokeName] = response
 			fmt.Printf("%s was caught!\n", pokeName)
+			fmt.Printf("You may now inspect it with the inspect command.\n")
 		}
+	}
+
+	return nil
+}
+
+func commandInspect(c *config, pokeName string) error {
+	if _, ok := c.pokedex[pokeName]; !ok {
+		fmt.Printf("you have not caught that pokemon\n")
+	} else {
+		pokeData := c.pokedex[pokeName]
+		fmt.Printf("Name: %s\n", pokeName)
+		fmt.Printf("Height: %v\n", pokeData.Height)
+		fmt.Printf("Weight: %v\n", pokeData.Weight)
+		fmt.Printf("Stats:\n")
+		for _, stat := range pokeData.Stats {
+			fmt.Printf("  -%v: %v\n", stat.Stat.Name, stat.BaseStat)
+		}
+		fmt.Printf("Types:\n")
+		for _, typ := range pokeData.Types {
+			fmt.Printf(" - %v\n", typ.Type.Name)
+		}
+	}
+	return nil
+}
+
+func commandPokedex(c *config, _ string) error {
+	fmt.Printf("Your Pokedex:\n")
+	for key, _ := range c.pokedex {
+		fmt.Printf("%v\n", key)
 	}
 
 	return nil
